@@ -35,9 +35,6 @@ publish.ps1                打包成 self-contained 單一 exe
 README.md                  GitHub 首頁說明(含 docs/images 的執行截圖)
 .gitignore                 排除 bin/obj 與 publish/(publish/ 含真實名單副本)
 
-尾牙抽獎系統_架構規劃.md     開發前的規劃文件,屬歷史紀錄;與本文件衝突時以本文件為準
-Claude_Code_開發提示詞.md   開發時分階段使用的提示詞,同上
-
 /Data                      執行時讀寫的檔案(見「檔案位置」)
 /docs                      操作手冊、現場排練檢查清單
 /docs/images              README 用的執行截圖
@@ -50,7 +47,7 @@ Claude_Code_開發提示詞.md   開發時分階段使用的提示詞,同上
 
 ```
 LuckyDraw.Core        Model + Service，純 .NET，可在 macOS 上測試
-LuckyDraw.Core.Tests  175 個測試(xUnit)，全部針對 Core
+LuckyDraw.Core.Tests  xUnit 測試，全部針對 Core
 LuckyDraw.App         WPF，唯一的 Windows-only 專案
 ```
 
@@ -142,7 +139,7 @@ public static class DrawStatus
 
 欄名全部使用中文，集中定義在 `ExcelSchema`，讀寫共用同一份定義。
 
-### 資料與隱私(repo 已公開到 GitHub)
+### 資料與隱私(repo 放在 GitHub，內容一律視為公開)
 
 - repo 內 `Data\` 的名單、獎項、中獎名單、標題**全部是虛構的假資料**。假姓名與真實名單逐一比對過，沒有重複
 - **真實名單絕對不可以 commit**。辦活動時把真實名單放在現場電腦的 `Data\`，或用 `--data` 指向 repo 以外的資料夾
@@ -191,7 +188,8 @@ public static class DrawStatus
 
 ### 確認流程(兩段式)
 
-`DrawFlowService.Confirm()` 拆成兩個方法，呼叫端應該分開呼叫:
+確認分成兩個方法，UI 端必須分開呼叫。`Confirm()` 只是依序呼叫兩者的便利方法，
+給測試與不在乎畫面延遲的情境用，操作面板不要用它:
 
 **`ConfirmWinners()`** —— 跑在 UI 執行緒
 1. `PendingWinners` 全部寫入 `Won`
@@ -240,7 +238,7 @@ public static class DrawStatus
 
   > `TryPrintIfEnabled` 回傳的是**警告清單**而不是 `bool`，所以呼叫端只有一行
   > `warnings.AddRange(...)`，連判斷「有沒有警告」的 `if` 都不需要。
-  > `DrawFlowService` 整支檔案裡沒有出現過 `IsPrintEnabled` 這個字。
+  > `DrawFlowService` 裡沒有任何讀取 `IsPrintEnabled` 的程式碼(只有一行說明這件事的註解)。
 
 - 列印失敗(印表機異常等)只回報警告，**絕不能讓例外往上拋、中斷抽獎流程**。
   中獎名單 Excel 的正確產生是唯一不可退讓的底線，列印是錦上添花
@@ -274,10 +272,7 @@ Windows 上 `.pdf` 的檔案關聯很不可靠。Edge 註冊的 `MSEdgePDF` 只�
 | 5~10 人 | 8秒 | 1.5秒 | 1.5秒 |
 | 11 人以上 | 8秒 | 1秒 | 1秒 |
 
-原始規劃的區間在邊界上有重疊(5 同時落在「5 人以下」與「5~10 人」)，實作採用不重疊的解讀。
-
 **單筆間隔一律是「(總秒數 − 頭 − 尾) ÷ 人數」**，四個區間共用同一條公式。
-這與原始規劃對 11 人以上明寫的「間隔 = 6 秒 ÷ 人數」完全吻合(8 − 1 − 1 = 6)。
 
 > ⚠ **秒數區間與聚合方式的區間刻意不同，這不是 bug。**
 > 秒數是 Service 職責(`1 / 2-4 / 5-10 / 11+`)，
@@ -407,7 +402,7 @@ View 層維護「槽位」(卡片 / 人 / 位置三個平行清單)，被作廢�
         AppPaths.cs                 Data 資料夾解析
         IExcelService.cs  IPrintService.cs  IRandomSource.cs  PrizesChangedEventArgs.cs
 
-/LuckyDraw.Core.Tests           175 個測試
+/LuckyDraw.Core.Tests           xUnit 測試
     DrawServiceTests.cs  PrizeServiceTests.cs  DrawFlowServiceTests.cs
     ExcelServiceTests.cs  PrintServiceTests.cs  AnimationTimingServiceTests.cs
     AppPathsTests.cs  TestDoubles.cs

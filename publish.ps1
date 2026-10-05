@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     產出的資料夾整包複製到現場電腦就能跑。內容:
-        LuckyDraw.exe       單一執行檔(含 .NET Runtime)
+        LuckyDraw.App.exe   單一執行檔(含 .NET Runtime)
         Data\摸彩名單.xlsx  必要檔案,現場請換成真正的名單
     其餘檔案(獎項清單、中獎總表、設定.ini)會在第一次啟動時自動產生。
 

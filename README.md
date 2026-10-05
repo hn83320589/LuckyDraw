@@ -61,12 +61,22 @@
 
 ## 快速開始
 
-### 需求
+### 直接下載使用
+
+到 [Releases](https://github.com/hn83320589/LuckyDraw/releases) 下載最新版的 `LuckyDraw-*-win-x64.zip`，
+解壓縮後執行 `LuckyDraw.App.exe` 即可。不需要安裝 .NET，也不需要網路。
+
+壓縮檔內附一份**全部未抽**的範例名單與獎項（虛構資料），可以直接試抽；
+正式使用時把 `Data\` 裡的檔案換成自己的即可，操作說明見同一資料夾的 `操作手冊.md`。
+
+### 從原始碼建置
+
+#### 需求
 
 - Windows 10 / 11
 - [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)（只有開發和打包需要；打包後的 exe 不需要）
 
-### 執行
+#### 執行
 
 ```powershell
 git clone <這個 repo>
@@ -83,7 +93,7 @@ dotnet run --project LuckyDraw.App -- --single-screen     # 強制單螢幕模�
 dotnet run --project LuckyDraw.App -- --data D:\活動資料   # 指定資料夾
 ```
 
-### 測試
+#### 測試
 
 ```powershell
 dotnet test LuckyDraw.Core.slnf
@@ -92,7 +102,7 @@ dotnet test LuckyDraw.Core.slnf
 `LuckyDraw.Core` 不依賴任何 Windows 專屬套件，所以測試在 macOS / Linux 上也能跑。
 直接 `dotnet test` 整個 `.sln` 會嘗試建置 WPF 專案，在非 Windows 環境會失敗。
 
-### 打包給現場電腦
+#### 打包給現場電腦
 
 ```powershell
 .\publish.ps1
@@ -144,6 +154,31 @@ dotnet test LuckyDraw.Core.slnf
 缺少 `摸彩名單.xlsx` 時程式會拒絕啟動；其他檔案不存在時會自動產生。
 
 抽獎狀態：`N` 未抽、`Y` 中獎、`C` 缺席作廢。
+
+### 檔案格式
+
+以下截圖都是用 Excel 打開 repo 內的範例檔（虛構資料）。第一列是欄名，**欄名必須完全一致**，順序不拘。
+
+**摸彩名單.xlsx**：一列一人。姓名後面的「(值班)」「(夜診)」會在展示畫面拆成小標籤。
+
+![摸彩名單格式](docs/images/format-participants.png)
+
+**獎項清單.xlsx**：順序越大越晚抽。「是否完成」由程式在確認後自動填寫；「排除已中獎者」只對加碼場次有作用。
+
+![獎項清單格式](docs/images/format-prizes.png)
+
+**中獎名單\\XX_獎項名稱_中獎名單.xlsx**：每個獎項確認後自動產生，簽收欄留白，可直接列印給得獎者簽名。
+
+![中獎名單格式](docs/images/format-winners.png)
+
+**設定.ini**：純文字檔，`#` 開頭是說明。只需要改等號後面的值：
+
+```ini
+標題=114年度範例醫院年終尾牙
+強制單螢幕=否
+```
+
+`標題=` 後面留空代表不顯示標題；`強制單螢幕=是` 會在接了兩個螢幕時也使用單螢幕懸浮面板。
 
 ### 目前的範例資料
 
