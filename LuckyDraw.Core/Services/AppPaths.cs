@@ -38,6 +38,12 @@ public sealed class AppPaths(string rootDirectory)
     /// <summary>列印用的 PDF,統一放這個子資料夾。</summary>
     public string PrintDirectory => Path.Combine(RootDirectory, "列印");
 
+    /// <summary>背景音樂,檔名 01~99 依序輪播。資料夾是空的就不播。</summary>
+    public string BackgroundMusicDirectory => Path.Combine(RootDirectory, "背景音樂");
+
+    /// <summary>得獎音效,只播編號最小的一個。資料夾是空的就不播。</summary>
+    public string WinningSoundDirectory => Path.Combine(RootDirectory, "得獎音效");
+
     /// <summary>解析資料夾位置並確保它存在。</summary>
     public static AppPaths Resolve(IReadOnlyList<string> args)
     {

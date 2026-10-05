@@ -30,6 +30,12 @@ public partial class DisplayWindow : Window
         Fireworks.Completed += () => BackgroundLayer.Fade(NameFlowDimmed);
     }
 
+    /// <summary>
+    /// 候選人全部飛到定位、開始放煙火的那一刻。缺席重抽只抽換卡片,不會再觸發。
+    /// 展示畫面不認識音樂播放器,由 App 把這個時間點接到得獎音效。
+    /// </summary>
+    public event Action? CandidatesRevealed;
+
     /// <summary>抽獎進行中姓名流的壓暗透明度。放煙火時會先降到 0,放完淡回這裡。</summary>
     private const double NameFlowDimmed = 0.28;
 
@@ -121,6 +127,7 @@ public partial class DisplayWindow : Window
     {
         BackgroundLayer.Fade(0, 0.4);
         Fireworks.Play();
+        CandidatesRevealed?.Invoke();
     }
 
     /// <summary>缺席重抽:只抽換被作廢的那幾張卡片,其他人留在原位。</summary>

@@ -54,17 +54,25 @@
                 排除障礙後想補救」的情境用的。
             -->
             <Border DockPanel.Dock="Bottom" BorderBrush="#DDD" BorderThickness="1" Padding="8" Margin="0,8,0,0">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="手動存檔:" VerticalAlignment="Center" Margin="0,0,12,0" FontWeight="Bold" />
-                    <Button Content="更新獎項檔案" Command="{Binding SavePrizeFileCommand}" MinWidth="130" />
-                    <Button Content="更新人員名單" Command="{Binding SaveParticipantsCommand}" MinWidth="130" />
+                <!-- 存檔按鈕與現場開關分兩列:擠在同一列時,面板寬度不夠會把最後一個開關切掉 -->
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="手動存檔:" VerticalAlignment="Center" Margin="0,0,12,0" FontWeight="Bold" />
+                        <Button Content="更新獎項檔案" Command="{Binding SavePrizeFileCommand}" MinWidth="130" />
+                        <Button Content="更新人員名單" Command="{Binding SaveParticipantsCommand}" MinWidth="130" />
+                    </StackPanel>
 
-                    <Separator Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}"
-                               Margin="8,0,12,0" />
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <TextBlock Text="現場選項:" VerticalAlignment="Center" Margin="0,0,12,0" FontWeight="Bold" />
 
-                    <!-- 預設關閉。列印失敗不會中斷抽獎,只會在確認後跳出警告 -->
-                    <CheckBox Content="確認獎項後列印中獎名單" VerticalAlignment="Center"
-                              IsChecked="{Binding IsPrintEnabled}" />
+                        <!-- 預設關閉。列印失敗不會中斷抽獎,只會在確認後跳出警告 -->
+                        <CheckBox Content="確認獎項後列印中獎名單" VerticalAlignment="Center"
+                                  IsChecked="{Binding IsPrintEnabled}" />
+
+                        <!-- 預設開啟。致詞、表演時取消勾選;得獎音效不受影響 -->
+                        <CheckBox Content="播放背景音樂" VerticalAlignment="Center" Margin="16,0,0,0"
+                                  IsChecked="{Binding IsBackgroundMusicEnabled}" />
+                    </StackPanel>
                 </StackPanel>
             </Border>
 

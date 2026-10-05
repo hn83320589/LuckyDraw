@@ -19,6 +19,7 @@ public sealed class ControlPanelViewModel : ObservableObject
 {
     private readonly DrawFlowService _flow;
     private readonly IPrintService _printService;
+    private readonly IBackgroundMusic _music;
     private readonly IUserDialog _dialog;
 
     private Prize? _currentPrize;
@@ -34,10 +35,11 @@ public sealed class ControlPanelViewModel : ObservableObject
     /// <summary>確認之後的檔案寫入與列印還在背景跑,期間不讓現場開始下一輪。</summary>
     private bool _isPersisting;
 
-    public ControlPanelViewModel(DrawFlowService flow, IPrintService printService, IUserDialog dialog)
+    public ControlPanelViewModel(DrawFlowService flow, IPrintService printService, IBackgroundMusic music, IUserDialog dialog)
     {
         _flow = flow;
         _printService = printService;
+        _music = music;
         _dialog = dialog;
 
         StartDrawCommand = new RelayCommand(StartDraw, () => _flow.CanStartDraw && !_isPersisting);
@@ -59,6 +61,9 @@ public sealed class ControlPanelViewModel : ObservableObject
         _flow.CandidatesDrawn += OnCandidatesDrawn;
         _flow.CandidatesReplaced += OnCandidatesReplaced;
         _flow.WinnersConfirmed += OnWinnersConfirmed;
+
+        // 音樂播不了不中斷抽獎,但要讓現場知道是哪個檔案出問題
+        _music.PlaybackFailed += (_, message) => StatusMessage = message;
 
         // 把資料夾位置直接寫在狀態列,現場才不會找不到抽獎結果寫到哪去了
         StatusMessage =
@@ -155,6 +160,29 @@ public sealed class ControlPanelViewModel : ObservableObject
             StatusMessage = value
                 ? "已開啟列印。每個獎項確認後會產生 PDF 並送到預設印表機。"
                 : "已關閉列印。確認獎項時只會產生中獎名單 Excel。";
+        }
+    }
+
+    /// <summary>
+    /// 現場的背景音樂開關,預設開啟(長官致詞、中場表演時關掉)。
+    /// 狀態直接讀寫播放器,和列印開關一樣不另外存一份。得獎音效不受這個開關影響。
+    /// </summary>
+    public bool IsBackgroundMusicEnabled
+    {
+        get => _music.IsBackgroundEnabled;
+        set
+        {
+            if (_music.IsBackgroundEnabled == value)
+            {
+                return;
+            }
+
+            _music.IsBackgroundEnabled = value;
+            OnPropertyChanged();
+
+            StatusMessage = value
+                ? "已開啟背景音樂。"
+                : "已暫停背景音樂。揭曉得獎名單時仍會播放得獎音效。";
         }
     }
 

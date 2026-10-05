@@ -1,6 +1,8 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using LuckyDraw.App.Infrastructure;
 using LuckyDraw.App.Startup;
 using LuckyDraw.App.ViewModels;
@@ -68,6 +70,17 @@ public partial class App : Application
         // 用點陣圖直接送印,不依賴系統上有沒有能列印 PDF 的應用程式。
         var printService = new PrintService(new WindowsRasterPrinter(), paths);
 
+        // 音樂是可選的:資料夾是空的就不播。建立資料夾失敗也不擋啟動,只提示現場
+        var music = new MusicPlayer(paths);
+        try
+        {
+            MusicLibrary.EnsureDirectories(paths);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            dialog.ShowInformation("無法建立音樂資料夾", $"這次啟動不會播放音樂,抽獎功能不受影響:\n\n{ex.Message}");
+        }
+
         // 操作面板與展示畫面共用同一個 DrawFlowService,兩邊都只是它的事件訂閱者
         var flow = new DrawFlowService(
             new DrawService(participants),
@@ -76,10 +89,11 @@ public partial class App : Application
             printService,
             paths);
 
-        var controlPanelViewModel = new ControlPanelViewModel(flow, printService, dialog);
+        var controlPanelViewModel = new ControlPanelViewModel(flow, printService, music, dialog);
         var displayViewModel = new DisplayViewModel(flow, new AnimationTimingService(), settings.Title);
         var controlPanel = new ControlPanelView { DataContext = controlPanelViewModel };
         var displayWindow = new DisplayWindow { DataContext = displayViewModel };
+        displayWindow.CandidatesRevealed += music.PlayWinningSound;
 
         var screens = WinFormsScreen.AllScreens;
         var decision = ScreenModeResolver.Resolve(e.Args, settings.ForceSingleScreen, screens.Length);
@@ -118,10 +132,15 @@ public partial class App : Application
 
         ShutdownMode = ShutdownMode.OnMainWindowClose;
 
-        RegisterHotKeys(hotKeyHost, new HotKeyRouter(controlPanelViewModel, togglePanel), decision.Mode, dialog);
-
         // 讓剛訂閱的兩個畫面立刻拿到目前進度
         flow.PublishCurrentState();
+
+        music.Start();
+        Exit += (_, _) => music.Stop();
+
+        // 熱鍵放最後:註冊失敗時會跳出模態提示,停在這裡等現場按確定。
+        // 排在前面的話,背景音樂要等到有人關掉提示才會開始。
+        RegisterHotKeys(hotKeyHost, new HotKeyRouter(controlPanelViewModel, togglePanel), decision.Mode, dialog);
     }
 
     private void RegisterHotKeys(Window host, HotKeyRouter router, ScreenMode mode, IUserDialog dialog)
@@ -145,11 +164,13 @@ public partial class App : Application
         var failed = _hotKeys.Register(hotKeys);
         if (failed.Count > 0)
         {
-            // 熱鍵註冊失敗不該讓系統無法啟動,但現場必須知道那幾個鍵按下去不會有反應
-            dialog.ShowInformation(
+            // 熱鍵註冊失敗不該讓系統無法啟動,但現場必須知道那幾個鍵按下去不會有反應。
+            // 提示延到啟動完成、畫面閒置後才顯示:在 OnStartup 裡直接跳模態對話框,
+            // 背景音樂要等現場按下確定才會開始出聲。
+            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => dialog.ShowInformation(
                 "部分快捷鍵註冊失敗",
                 $"以下快捷鍵已被其他程式佔用,現場請改用滑鼠操作:\n\n" +
-                string.Join("、", failed.Select(f => $"{f}({hotKeys[f]})")));
+                string.Join("、", failed.Select(f => $"{f}({hotKeys[f]})"))));
         }
     }
 

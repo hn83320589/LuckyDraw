@@ -136,6 +136,8 @@ public static class DrawStatus
 | `Data\設定.ini` | 展示標題(`標題=`)與螢幕模式覆寫(`強制單螢幕=`)。由 `AppSettings` 讀取,不存在時自動產生帶說明的預設檔 |
 | `Data\中獎名單\` | 每個獎項一份，含留白的「簽收」欄，可直接列印 |
 | `Data\列印\` | 開啟列印時產生的 PDF |
+| `Data\背景音樂\` | 背景音樂,檔名 `01`~`99` 依序輪播(見「音樂」) |
+| `Data\得獎音效\` | 得獎音效,只播編號最小的一個 |
 
 欄名全部使用中文，集中定義在 `ExcelSchema`，讀寫共用同一份定義。
 
@@ -261,6 +263,27 @@ Windows 上 `.pdf` 的檔案關聯很不可靠。Edge 註冊的 `MSEdgePDF` 只�
 > 現場的預設印表機必須是**實體印表機**。設成「Microsoft Print to PDF」的話，
 > 按下確認時會跳出存檔對話框並卡住操作面板。
 
+### 音樂(可選，非必要流程)
+
+- `Data\背景音樂\` 程式一開就依檔名 `01`~`99` 輪播，播完最後一首回到第一首；
+  `Data\得獎音效\` 只播編號最小的一個。不符合兩位數編號或格式(`.mp3`/`.wav`/`.wma`/`.m4a`)的檔案一律忽略。
+  資料夾是空的就不播，不算錯誤。兩個資料夾啟動時自動建立
+- 「播哪個檔案」是 `MusicLibrary`(Core，有單元測試)，播放是 App 的 `MusicPlayer`(WPF `MediaPlayer`)。
+  每首播完都重新掃描資料夾，所以下一首用「排序位置」找、不用清單索引 —— 現場臨時增刪檔案也接得上
+- 得獎音效在**名單揭曉、放煙火的那一刻**播(`DisplayWindow.CandidatesRevealed`)，缺席重抽與確認都不重播。
+  播放時背景音樂暫停，播完從暫停處接著播，兩個聲音不疊在一起
+- 操作面板的「播放背景音樂」開關只管背景音樂，得獎音效照常播
+- 播放失敗只透過 `IBackgroundMusic.PlaybackFailed` 顯示在狀態列並跳下一首，**不中斷抽獎**；
+  整個資料夾都播不了就停下，不無限重試
+- 正在播的那首檔案會被鎖住，現場無法覆蓋；其他檔案(含得獎音效，只在播放時開啟)可以直接換
+
+> **啟動流程裡不可以直接跳模態對話框。** `OnStartup` 還沒跑完時，`MediaPlayer` 就算已經呼叫 `Play()` 也不會出聲，
+> 要等對話框被關掉。所以快捷鍵註冊失敗的提示用 `Dispatcher.BeginInvoke(ApplicationIdle)` 延後顯示。
+> 已經在播的音樂不受之後跳出的對話框影響。
+
+> 驗證聲音時不要只靠耳朵：用 Windows Core Audio 的工作階段計量器(`IAudioMeterInformation`)讀這個行程的峰值，
+> 測試音檔用不同音量，就能從峰值分辨正在播哪個檔案、背景音樂有沒有暫停。
+
 ### 動畫秒數規則(Service 層職責，不是 View 層)
 
 `AnimationTimingService` 依人數回傳秒數參數，基準值:
@@ -319,7 +342,8 @@ Windows 上 `.pdf` 的檔案關聯很不可靠。Edge 註冊的 `MSEdgePDF` 只�
 > 全域攔截 Esc 會讓整台機器上其他程式的 Esc 全部失效，代價太大。
 > 焦點跑掉時仍有全域的 F1 可以救。
 
-**熱鍵註冊失敗不拋例外**(那個鍵可能被其他程式佔用)，但必須跳出提示告訴現場人員改用滑鼠。
+**熱鍵註冊失敗不拋例外**(那個鍵可能被其他程式佔用)，但必須跳出提示告訴現場人員改用滑鼠
+(提示延到啟動完成後才顯示，見「音樂」)。
 現場排練時看到這個提示要當場處理。
 
 待確定名單的缺席勾選，額外支援純鍵盤操作:方向鍵移動選取，空白鍵切換該筆是否標記缺席。
@@ -400,12 +424,13 @@ View 層維護「槽位」(卡片 / 人 / 位置三個平行清單)，被作廢�
         PrintService.cs             QuestPDF 產生 PDF + 點陣圖,送給 IDocumentPrinter
         AnimationTimingService.cs   依人數回傳秒數
         AppPaths.cs                 Data 資料夾解析
+        MusicLibrary.cs             音樂檔的命名規則、排序與輪播順序(不碰播放器)
         IExcelService.cs  IPrintService.cs  IRandomSource.cs  PrizesChangedEventArgs.cs
 
 /LuckyDraw.Core.Tests           xUnit 測試
     DrawServiceTests.cs  PrizeServiceTests.cs  DrawFlowServiceTests.cs
     ExcelServiceTests.cs  PrintServiceTests.cs  AnimationTimingServiceTests.cs
-    AppPathsTests.cs  TestDoubles.cs
+    AppPathsTests.cs  MusicLibraryTests.cs  TestDoubles.cs
 
 /LuckyDraw.App
     App.xaml.cs                     啟動流程:載入檔案 → 決定螢幕模式 → 組裝視窗與熱鍵
@@ -418,6 +443,7 @@ View 層維護「槽位」(卡片 / 人 / 位置三個平行清單)，被作廢�
         GlobalHotKeyService.cs      P/Invoke RegisterHotKey
         HotKeyRouter.cs             熱鍵 → ICommand.CanExecute → Execute
         WindowsRasterPrinter.cs     點陣圖直送印表機(Windows-only)
+        MusicPlayer.cs              背景音樂輪播 + 得獎音效(WPF MediaPlayer),IBackgroundMusic
         IUserDialog.cs              讓 ViewModel 不必碰 MessageBox
         ObservableObject.cs  RelayCommand.cs   手寫的最小 MVVM,不引入套件
     /ViewModels
