@@ -192,3 +192,10 @@ LuckyDraw.App         WPF（.NET 8 Windows），只負責呈現
 - 確認之後無法在程式內復原，手滑只能手動改 Excel 再重開程式
 - `中獎總表.xlsx` 目前只建立標題列，不會累積資料
 - 只支援 Windows（WPF）
+
+## 授權
+
+本專案以 [MIT License](LICENSE) 授權。
+
+使用的第三方套件各有自己的授權條款，其中 QuestPDF 的 Community 授權有使用條件，
+商業使用前請先確認[授權說明](https://www.questpdf.com/license/)。
