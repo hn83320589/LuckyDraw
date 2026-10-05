@@ -1,0 +1,6 @@
+<Application x:Class="LuckyDraw.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- 不設 StartupUri:啟動流程要先載入 Excel,失敗就不開任何視窗,見 App.xaml.cs -->
+    <Application.Resources />
+</Application>

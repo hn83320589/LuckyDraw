@@ -1,0 +1,21 @@
+# 建置輸出
+bin/
+obj/
+TestResults/
+
+# 打包輸出：publish.ps1 會把 Data\摸彩名單.xlsx 一起複製進去，
+# 現場用的版本含有真實名單，絕對不能 commit
+publish/
+
+# 列印時產生的 PDF
+Data/列印/
+
+# Excel 開啟中的暫存鎖定檔
+~$*.xlsx
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo

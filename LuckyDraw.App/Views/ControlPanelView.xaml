@@ -1,0 +1,175 @@
+<UserControl x:Class="LuckyDraw.App.Views.ControlPanelView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             mc:Ignorable="d"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             d:DesignWidth="1100" d:DesignHeight="640">
+
+    <!--
+        陽春版操作面板,沒有任何視覺主題。
+        這個 UserControl 不知道自己被放在哪個 Window 裡,所有訊息都透過 ViewModel 的 IUserDialog 發出。
+    -->
+
+    <UserControl.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="MinWidth" Value="110" />
+        </Style>
+        <Style TargetType="TextBlock" x:Key="SectionTitle">
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="12">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="1.1*" />
+            <ColumnDefinition Width="16" />
+            <ColumnDefinition Width="1*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- 左欄:獎項清單 -->
+        <DockPanel Grid.Row="0" Grid.Column="0">
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource SectionTitle}" Text="獎項清單" />
+
+            <!-- 針對未完成獎項:調整順序、編輯、刪除。已完成的獎項這些都不能動 -->
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
+                <Button Content="▲ 上移" Command="{Binding MovePrizeUpCommand}" MinWidth="70" />
+                <Button Content="▼ 下移" Command="{Binding MovePrizeDownCommand}" MinWidth="70" />
+                <Button Content="編輯" Command="{Binding BeginEditPrizeCommand}" MinWidth="70" Margin="8,0,0,0" />
+                <Button Content="刪除" Command="{Binding DeletePrizeCommand}" MinWidth="70" />
+                <TextBlock Text="(選一個未完成的獎項操作)" Foreground="#777"
+                           VerticalAlignment="Center" Margin="6,0,0,0" />
+            </StackPanel>
+
+            <!--
+                手動存檔。兩份檔案在「獎項確認完成」時都會自動回寫,
+                這兩個按鈕是給「確認當下寫檔失敗(例如檔案被 Excel 開著鎖住),
+                排除障礙後想補救」的情境用的。
+            -->
+            <Border DockPanel.Dock="Bottom" BorderBrush="#DDD" BorderThickness="1" Padding="8" Margin="0,8,0,0">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="手動存檔:" VerticalAlignment="Center" Margin="0,0,12,0" FontWeight="Bold" />
+                    <Button Content="更新獎項檔案" Command="{Binding SavePrizeFileCommand}" MinWidth="130" />
+                    <Button Content="更新人員名單" Command="{Binding SaveParticipantsCommand}" MinWidth="130" />
+
+                    <Separator Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}"
+                               Margin="8,0,12,0" />
+
+                    <!-- 預設關閉。列印失敗不會中斷抽獎,只會在確認後跳出警告 -->
+                    <CheckBox Content="確認獎項後列印中獎名單" VerticalAlignment="Center"
+                              IsChecked="{Binding IsPrintEnabled}" />
+                </StackPanel>
+            </Border>
+
+            <!-- 新增 / 編輯共用同一組輸入欄。標題會依模式切換,按「編輯」後填入選取獎項的值 -->
+            <Border DockPanel.Dock="Bottom" BorderBrush="#DDD" BorderThickness="1" Padding="8" Margin="0,8,0,0">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Text="{Binding PrizeEditorTitle}" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="名稱" VerticalAlignment="Center" Margin="0,0,4,0" />
+                        <TextBox Width="110" VerticalAlignment="Center" Margin="0,0,8,0"
+                                 Text="{Binding NewPrizeName, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <TextBlock Text="數量" VerticalAlignment="Center" Margin="0,0,4,0" />
+                        <TextBox Width="50" VerticalAlignment="Center" Margin="0,0,8,0"
+                                 Text="{Binding NewPrizeQuantity, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <CheckBox Content="加碼場次" VerticalAlignment="Center" Margin="0,0,8,0"
+                                  IsChecked="{Binding NewPrizeIsBonusRound}" />
+
+                        <Button Content="新增獎項" Command="{Binding AddPrizeCommand}"
+                                MinWidth="78" Padding="8,6" />
+                        <Button Content="更新" Command="{Binding CommitEditPrizeCommand}"
+                                MinWidth="48" Padding="8,6" />
+                        <Button Content="取消" Command="{Binding CancelEditPrizeCommand}"
+                                MinWidth="48" Padding="8,6" Margin="0" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <DataGrid ItemsSource="{Binding Prizes}" SelectedItem="{Binding SelectedPrize, Mode=TwoWay}"
+                      AutoGenerateColumns="False" IsReadOnly="False"
+                      CanUserAddRows="False" CanUserDeleteRows="False" HeadersVisibility="Column"
+                      SelectionMode="Single" GridLinesVisibility="Horizontal">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="順序" Binding="{Binding Order}" IsReadOnly="True" Width="50" />
+                    <DataGridTextColumn Header="名稱" Binding="{Binding Name}" IsReadOnly="True" Width="*" />
+                    <DataGridTextColumn Header="數量" Binding="{Binding Quantity}" IsReadOnly="True" Width="55" />
+                    <DataGridCheckBoxColumn Header="加碼" Binding="{Binding IsBonusRound}" IsReadOnly="True" Width="50" />
+                    <DataGridCheckBoxColumn Header="已完成" Binding="{Binding IsCompleted}" IsReadOnly="True" Width="60" />
+                    <!-- ExcludeMainWinners 是現場可切換的開關,所以這一欄允許編輯 -->
+                    <DataGridCheckBoxColumn Header="排除已中獎者" Binding="{Binding ExcludeMainWinners}" Width="100" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </DockPanel>
+
+        <!-- 右欄:抽獎流程 -->
+        <DockPanel Grid.Row="0" Grid.Column="2">
+            <Border DockPanel.Dock="Top" BorderBrush="#DDD" BorderThickness="1" Padding="8" Margin="0,0,0,8">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                        <TextBlock Text="目前獎項:" FontWeight="Bold" />
+                        <TextBlock Text="{Binding CurrentPrize.Name, TargetNullValue='(全部抽完)'}" Margin="4,0,0,0" />
+                        <TextBlock Text="{Binding CurrentPrize.Quantity, StringFormat=' × {0} 位'}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="下一個獎項:" FontWeight="Bold" />
+                        <TextBlock Text="{Binding NextPrize.Name, TargetNullValue='(無)'}" Margin="4,0,0,0" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                <Button Content="開始抽獎" Command="{Binding StartDrawCommand}" />
+                <Button Content="重抽" Command="{Binding RedrawCommand}" />
+                <Button Content="確認" Command="{Binding ConfirmCommand}" />
+            </StackPanel>
+
+            <!-- 中場表演等空檔用:清掉展示畫面上一輪的中獎結果,不影響抽獎進度 -->
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                <Button Content="回到準備畫面" Command="{Binding ResetPresentationCommand}" MinWidth="140" />
+                <TextBlock Text="清掉展示畫面的中獎結果,恢復姓名流(不影響抽獎進度)"
+                           Foreground="#777" VerticalAlignment="Center" TextWrapping="Wrap" />
+            </StackPanel>
+
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource SectionTitle}"
+                       Text="待確定名單(勾選缺席者後按「重抽」)" />
+            <TextBlock DockPanel.Dock="Top" Foreground="#777" Margin="0,0,0,6"
+                       Text="找不到滑鼠時:↑↓ 移動選取,空白鍵切換缺席標記" />
+
+            <!-- 方向鍵移動是 DataGrid 原生行為;空白鍵切換缺席在 code-behind 攔截 -->
+            <DataGrid x:Name="PendingGrid" ItemsSource="{Binding PendingWinners}"
+                      SelectedItem="{Binding SelectedCandidate, Mode=TwoWay}"
+                      SelectionMode="Single" SelectionUnit="FullRow"
+                      PreviewKeyDown="PendingGrid_PreviewKeyDown"
+                      AutoGenerateColumns="False"
+                      CanUserAddRows="False" CanUserDeleteRows="False" HeadersVisibility="Column"
+                      GridLinesVisibility="Horizontal">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="缺席" Width="50">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <CheckBox HorizontalAlignment="Center"
+                                          IsChecked="{Binding IsAbsent, UpdateSourceTrigger=PropertyChanged}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="單位" Binding="{Binding Department}" IsReadOnly="True" Width="*" />
+                    <DataGridTextColumn Header="姓名" Binding="{Binding Name}" IsReadOnly="True" Width="*" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </DockPanel>
+
+        <!-- 狀態列 -->
+        <Border Grid.Row="1" Grid.ColumnSpan="3" Background="#F2F2F2" Padding="8" Margin="0,12,0,0">
+            <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" />
+        </Border>
+    </Grid>
+</UserControl>

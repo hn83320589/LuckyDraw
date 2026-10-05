@@ -1,0 +1,16 @@
+<Project>
+
+  <!--
+    集中管理所有專案共用的編譯設定。
+
+    TargetFramework 抓開發機器上安裝的 LTS 版本,不寫死在各個 .csproj,
+    日後升版只需要動這一行。
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+</Project>

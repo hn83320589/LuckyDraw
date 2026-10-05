@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    唯一的 Windows-only 專案。TargetFramework 必須覆寫 Directory.Build.props 的 net8.0,
+    因為 WPF 需要 -windows 這個平台後綴。
+    macOS 上請用 `dotnet test LuckyDraw.Core.slnf`,不要建置這個專案。
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- 只為了 System.Windows.Forms.Screen.AllScreens 偵測螢幕數量,不使用任何 WinForms 控制項 -->
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+
+  <!--
+    UseWindowsForms 會把 System.Windows.Forms 與 System.Drawing 加進 implicit usings,
+    導致 Application / UserControl / KeyEventArgs / Color / Point / Rectangle 等型別與 WPF 撞名。
+    我們只用 Screen 一個型別(以別名引入),所以直接把這兩個 implicit using 拿掉。
+  -->
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <!-- 內嵌成資源,發布成單一 exe 時不會漏掉 -->
+  <ItemGroup>
+    <Resource Include="Assets\logo.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LuckyDraw.Core\LuckyDraw.Core.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,9 @@
+{
+  "solution": {
+    "path": "LuckyDraw.sln",
+    "projects": [
+      "LuckyDraw.Core\\LuckyDraw.Core.csproj",
+      "LuckyDraw.Core.Tests\\LuckyDraw.Core.Tests.csproj"
+    ]
+  }
+}

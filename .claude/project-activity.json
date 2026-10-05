@@ -1,0 +1,10 @@
+{
+  "checks": [
+    { "path": "Data/摸彩名單.xlsx", "required": true, "note": "缺少時程式拒絕啟動" },
+    { "path": "Data/獎項清單.xlsx", "note": "啟動時自動建立" },
+    { "path": "Data/中獎總表.xlsx", "note": "啟動時自動建立" },
+    { "path": "Data/設定.ini", "note": "啟動時自動建立" },
+    { "path": "Data/中獎名單", "dir": true, "note": "確認第一個獎項後產生" },
+    { "path": "Data/列印", "dir": true, "note": "開啟列印後產生" }
+  ]
+}

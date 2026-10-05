@@ -1,0 +1,95 @@
+<Window x:Class="LuckyDraw.App.Views.DisplayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:anim="clr-namespace:LuckyDraw.App.Views.Animations"
+        xmlns:views="clr-namespace:LuckyDraw.App.Views"
+        Title="尾牙抽獎" Background="#0A0A12"
+        WindowStyle="None" ResizeMode="NoResize"
+        Height="1080" Width="1920">
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </Window.Resources>
+
+    <!--
+        純展示畫面。裡面沒有任何操作元件(按鈕、輸入框),
+        內容全部來自 DisplayViewModel 訂閱 DrawFlowService 得到的事件。
+
+        WindowState 刻意不在這裡設 Maximized:一開始就最大化的視窗會忽略後續的 Left/Top,
+        結果永遠停在主螢幕。改由 App 先定位到目標螢幕、Show 之後才最大化。
+    -->
+
+    <Grid>
+        <!-- 設計基準 1920x1080,Viewbox 自動等比適配其他 16:9 解析度 -->
+        <Viewbox Stretch="Uniform">
+            <Grid Width="1920" Height="1080" ClipToBounds="True" Background="#0A0A12">
+
+                <!--
+                    最底層:活動 LOGO。刻意做得很大但透明度很低,
+                    只在深色背景上隱隱透出來,不干擾姓名流與中央聚合。
+                -->
+                <Image Source="/Assets/logo.png" Width="900" Height="900"
+                       Stretch="Uniform" Opacity="0.06" IsHitTestVisible="False"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       RenderOptions.BitmapScalingMode="HighQuality" />
+
+                <!-- 第一層:背景常駐姓名飄流 -->
+                <anim:BackgroundFlowLayer x:Name="BackgroundLayer" />
+
+                <!-- 煙火層:放在姓名流之上、卡片之下,綻放時不遮住中央得獎名單 -->
+                <anim:FireworksLayer x:Name="Fireworks" />
+
+                <!-- 第二層:中央聚合(抽中的姓名飛入排列) -->
+                <anim:CenterAggregationLayer x:Name="CenterLayer" />
+
+                <!-- 第三層:霓虹燈管邊框 + 角落像素裝飾 -->
+                <anim:DecorationLayer x:Name="Decoration" />
+
+                <!-- 標題文字疊在最上面,不參與 hit test -->
+                <StackPanel VerticalAlignment="Top" HorizontalAlignment="Center"
+                            Margin="0,20,0,0" IsHitTestVisible="False">
+
+                    <!-- 活動標題:金邊簍空,文字內容來自 Data\設定.ini,現場可自行維護 -->
+                    <views:OutlinedText Text="{Binding Title}"
+                                        Visibility="{Binding HasTitle, Converter={StaticResource BoolToVisibility}}"
+                                        FontSize="84" StrokeThickness="2.4"
+                                        Stroke="#FFD54A" HorizontalAlignment="Center">
+                        <views:OutlinedText.Effect>
+                            <DropShadowEffect Color="#FFB300" BlurRadius="18" ShadowDepth="0" Opacity="0.55" />
+                        </views:OutlinedText.Effect>
+                    </views:OutlinedText>
+
+                    <TextBlock Text="{Binding Headline}" FontSize="50" FontWeight="Bold"
+                               Foreground="#FFD54A" HorizontalAlignment="Center" Margin="0,14,0,0">
+                        <TextBlock.Effect>
+                            <DropShadowEffect Color="#FF2D95" BlurRadius="24" ShadowDepth="0" Opacity="0.7" />
+                        </TextBlock.Effect>
+                    </TextBlock>
+
+                    <TextBlock FontSize="26" Foreground="#8A8AA0" HorizontalAlignment="Center" Margin="0,10,0,0">
+                        <Run Text="目前獎項:" />
+                        <Run Text="{Binding CurrentPrizeName, Mode=OneWay}" Foreground="#D0D0E0" />
+                        <Run Text="        下一個:" />
+                        <Run Text="{Binding NextPrizeName, Mode=OneWay}" Foreground="#D0D0E0" />
+                    </TextBlock>
+                </StackPanel>
+            </Grid>
+        </Viewbox>
+
+        <!--
+            懸浮操作面板。刻意放在 Viewbox 之外,才不會跟著展示內容一起被縮放。
+            預設隱藏,F1(全域熱鍵)或 Esc(視窗內按鍵)切換。
+        -->
+        <Border x:Name="OverlayHost" Visibility="Collapsed" Background="#99000000">
+            <Border Background="#F2FFFFFF" CornerRadius="8" Margin="40"
+                    MaxWidth="1280" MaxHeight="760"
+                    VerticalAlignment="Center" HorizontalAlignment="Center">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Margin="12,10,12,0" Foreground="#555"
+                               Text="操作面板(F1 或 Esc 隱藏) — F2 開始抽獎 / F3 確認 / F4 重抽" />
+                    <ContentControl x:Name="OverlayPanelHost" />
+                </DockPanel>
+            </Border>
+        </Border>
+    </Grid>
+</Window>

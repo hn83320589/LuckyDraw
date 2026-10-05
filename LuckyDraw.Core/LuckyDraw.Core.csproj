@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk"><!--
+    Model / Service 層。不得引用任何 WPF 或 Windows-only 套件,
+    否則 macOS 上的 dotnet test 會直接還原失敗。
+    TargetFramework 等共用設定由根目錄的 Directory.Build.props 提供。
+  -->
+
+
+  <ItemGroup>
+    <PackageReference Include="ClosedXML" Version="0.105.0" />
+    <PackageReference Include="QuestPDF" Version="2026.7.0" />
+  </ItemGroup>
+</Project>
